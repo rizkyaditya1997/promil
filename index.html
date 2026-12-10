@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Log Promil &amp; Ibadah</title>
+  <meta name="description" content="Log harian program hamil dan ibadah suami-istri">
+  <meta name="theme-color" content="#1f6f5c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Promil">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="who" role="tablist" aria-label="Pilih pengisi">
+      <button class="who-btn" data-who="suami" role="tab">👨 <span id="nama-suami">Suami</span></button>
+      <button class="who-btn" data-who="istri" role="tab">👩 <span id="nama-istri">Istri</span></button>
+    </div>
+    <div class="sync-dot" id="sync-dot" title="Status sinkron"></div>
+  </header>
+
+  <main id="app">
+    <!-- ============ ISI HARIAN ============ -->
+    <section class="view" id="view-isi">
+      <div class="datebar">
+        <button class="icon-btn" id="prev-day" aria-label="Hari sebelumnya">‹</button>
+        <label class="date-label">
+          <span id="date-text"></span>
+          <input type="date" id="date-input" aria-label="Pilih tanggal">
+        </label>
+        <button class="icon-btn" id="next-day" aria-label="Hari berikutnya">›</button>
+      </div>
+      <button class="today-link" id="go-today" hidden>Kembali ke hari ini</button>
+
+      <div class="scorecard">
+        <div class="score">
+          <div class="ring" id="ring-ibadah"><span>–</span></div>
+          <small>Skor Ibadah</small>
+        </div>
+        <div class="score">
+          <div class="ring" id="ring-sehat"><span>–</span></div>
+          <small>Skor Sehat</small>
+        </div>
+        <div class="score streak">
+          <div class="big" id="streak">0</div>
+          <small>Hari beruntun<br>terisi</small>
+        </div>
+      </div>
+
+      <div id="cycle-hint" class="hint" hidden></div>
+      <div id="form"></div>
+      <p class="saved-note" id="saved-note">Tersimpan otomatis ✓</p>
+    </section>
+
+    <!-- ============ REKAP ============ -->
+    <section class="view" id="view-rekap" hidden>
+      <div class="datebar">
+        <button class="icon-btn" id="prev-month" aria-label="Bulan sebelumnya">‹</button>
+        <div class="date-label"><span id="month-text"></span></div>
+        <button class="icon-btn" id="next-month" aria-label="Bulan berikutnya">›</button>
+      </div>
+      <div class="seg" id="range-seg">
+        <button data-range="month" class="on">Per bulan</button>
+        <button data-range="30">30 hari terakhir</button>
+      </div>
+      <div class="cards4" id="avg-cards"></div>
+      <div class="card">
+        <h3>Skor harian</h3>
+        <div class="legend"><span class="lg lg-s"></span>Suami <span class="lg lg-i"></span>Istri</div>
+        <div class="chart" id="chart-ibadah"></div>
+        <p class="chart-cap">Ibadah</p>
+        <div class="chart" id="chart-sehat"></div>
+        <p class="chart-cap">Sehat</p>
+      </div>
+      <div class="card">
+        <h3>Rekap detail (jumlah hari)</h3>
+        <table class="rekap" id="rekap-table"></table>
+      </div>
+    </section>
+
+    <!-- ============ SIKLUS ============ -->
+    <section class="view" id="view-siklus" hidden>
+      <div class="card cycle-now" id="cycle-now"></div>
+      <div class="datebar">
+        <button class="icon-btn" id="prev-cal" aria-label="Bulan sebelumnya">‹</button>
+        <div class="date-label"><span id="cal-text"></span></div>
+        <button class="icon-btn" id="next-cal" aria-label="Bulan berikutnya">›</button>
+      </div>
+      <div class="card">
+        <div class="cal-head"><span>Sen</span><span>Sel</span><span>Rab</span><span>Kam</span><span>Jum</span><span>Sab</span><span>Min</span></div>
+        <div class="cal" id="cal"></div>
+        <div class="cal-legend">
+          <span><i class="c-haid"></i>Haid</span>
+          <span><i class="c-subur"></i>Perkiraan subur</span>
+          <span><i class="c-ovul"></i>Perkiraan ovulasi</span>
+          <span>💞 Berhubungan</span>
+          <span>🔆 LH positif</span>
+        </div>
+        <p class="small muted">Tap tanggal untuk membuka isian hari itu. Perkiraan dihitung dari "Hari pertama haid" yang ditandai istri — hanya perkiraan, bukan pengganti saran dokter.</p>
+      </div>
+
+      <div class="card">
+        <h3>Jadwal kontrol &amp; hasil tes</h3>
+        <form id="medis-form" class="medis-form">
+          <input type="date" id="medis-tgl" required>
+          <input type="text" id="medis-judul" placeholder="cth: USG folikel, analisa sperma" required>
+          <textarea id="medis-cat" rows="2" placeholder="Hasil / catatan dokter / resep"></textarea>
+          <button class="btn primary" type="submit">Tambah</button>
+        </form>
+        <ul class="medis-list" id="medis-list"></ul>
+      </div>
+    </section>
+
+    <!-- ============ LAINNYA ============ -->
+    <section class="view" id="view-lain" hidden>
+      <div class="card">
+        <h3>Profil</h3>
+        <label class="row">Nama suami <input type="text" id="set-suami" placeholder="Suami"></label>
+        <label class="row">Nama istri <input type="text" id="set-istri" placeholder="Istri"></label>
+        <label class="row">Panjang siklus biasanya (hari) <input type="number" id="set-siklus" min="20" max="45" inputmode="numeric"></label>
+        <label class="row">Target tilawah (halaman/hari) <input type="number" id="set-tilawah" min="0" max="60" inputmode="numeric"></label>
+      </div>
+
+      <div class="card">
+        <h3>Sinkron suami ↔ istri (Google Sheets)</h3>
+        <p class="small muted">Data tersimpan di HP masing-masing. Supaya HP suami &amp; istri saling melihat isian, sambungkan ke Google Sheets milik sendiri (panduan di README, ±5 menit).</p>
+        <label class="row col">URL Apps Script <input type="url" id="set-url" placeholder="https://script.google.com/macros/s/…/exec"></label>
+        <label class="row col">Kode rahasia <input type="text" id="set-token" placeholder="sama dengan di Code.gs" autocomplete="off"></label>
+        <label class="row check"><input type="checkbox" id="set-auto"> Sinkron otomatis setiap kali mengisi</label>
+        <button class="btn primary" id="btn-sync">Sinkron sekarang</button>
+        <p class="small" id="sync-status"></p>
+      </div>
+
+      <div class="card">
+        <h3>Data</h3>
+        <button class="btn" id="btn-import-xlsx">📥 Impor dari file Excel lama</button>
+        <input type="file" id="file-xlsx" accept=".xlsx" hidden>
+        <button class="btn" id="btn-csv">📊 Unduh CSV (buka di Excel)</button>
+        <button class="btn" id="btn-backup">💾 Unduh cadangan (.json)</button>
+        <button class="btn" id="btn-restore">♻️ Pulihkan dari cadangan</button>
+        <input type="file" id="file-json" accept=".json,application/json" hidden>
+        <button class="btn danger" id="btn-wipe">🗑️ Hapus semua data di HP ini</button>
+        <p class="small muted" id="data-info"></p>
+      </div>
+
+      <div class="card">
+        <h3>Doa memohon keturunan</h3>
+        <p class="arab" lang="ar" dir="rtl">رَبِّ لَا تَذَرْنِي فَرْدًا وَأَنتَ خَيْرُ الْوَارِثِينَ</p>
+        <p class="small"><em>Rabbi lā tażarnī fardan wa anta khairul-wāriṡīn</em> — "Ya Tuhanku, janganlah Engkau biarkan aku hidup seorang diri dan Engkaulah ahli waris yang terbaik." (QS. Al-Anbiya: 89)</p>
+        <p class="arab" lang="ar" dir="rtl">رَبِّ هَبْ لِي مِن لَّدُنكَ ذُرِّيَّةً طَيِّبَةً ۖ إِنَّكَ سَمِيعُ الدُّعَاءِ</p>
+        <p class="small"><em>Rabbi hab lī min ladunka żurriyyatan ṭayyibah, innaka samī'ud-du'ā'</em> — "Ya Tuhanku, berilah aku dari sisi-Mu keturunan yang baik. Sesungguhnya Engkau Maha Mendengar doa." (QS. Ali 'Imran: 38)</p>
+      </div>
+      <p class="small muted center">Log Promil &amp; Ibadah · data hanya tersimpan di perangkat Anda (dan Google Sheets Anda jika disambungkan).</p>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Menu">
+    <button data-view="isi" class="on"><span>✍️</span>Isi</button>
+    <button data-view="rekap"><span>📈</span>Rekap</button>
+    <button data-view="siklus"><span>🌸</span>Siklus</button>
+    <button data-view="lain"><span>⚙️</span>Lainnya</button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
