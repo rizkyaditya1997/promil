@@ -97,6 +97,13 @@ const KOTA = {
   'Bandar Lampung': [-5.3971, 105.2668, 7], 'Pontianak': [-0.0263, 109.3425, 7], 'Denpasar': [-8.6705, 115.2126, 8], 'Mataram': [-8.5833, 116.1167, 8],
   'Kupang': [-10.1772, 123.607, 8], 'Banjarmasin': [-3.3186, 114.5944, 8], 'Balikpapan': [-1.2379, 116.8529, 8], 'Samarinda': [-0.5022, 117.1536, 8],
   'Makassar': [-5.1477, 119.4327, 8], 'Manado': [1.4748, 124.8421, 8], 'Ambon': [-3.6954, 128.1814, 9], 'Jayapura': [-2.5337, 140.7181, 9],
+  'Tanjung Selor': [2.8375, 117.3653, 8], 'Tarakan': [3.3, 117.6333, 8], 'Nunukan': [4.1361, 117.6656, 8], 'Malinau': [3.585, 116.6375, 8],
+  'Berau (Tanjung Redeb)': [2.1500, 117.4833, 8], 'Palangka Raya': [-2.2096, 113.9136, 7], 'Jambi': [-1.6101, 103.6131, 7], 'Bengkulu': [-3.7928, 102.2608, 7],
+  'Pangkalpinang': [-2.1316, 106.1169, 7], 'Tanjung Pinang': [0.9186, 104.4554, 7], 'Serang': [-6.12, 106.1503, 7], 'Cirebon': [-6.732, 108.5523, 7],
+  'Tasikmalaya': [-7.3274, 108.2207, 7], 'Purwokerto': [-7.4245, 109.2302, 7], 'Solo': [-7.5755, 110.8243, 7], 'Kediri': [-7.848, 112.0178, 7],
+  'Jember': [-8.1724, 113.7004, 7], 'Bima': [-8.4606, 118.727, 8], 'Palu': [-0.8917, 119.8707, 8], 'Kendari': [-3.9985, 122.513, 8],
+  'Gorontalo': [0.5435, 123.0568, 8], 'Mamuju': [-2.6748, 118.8885, 8], 'Ternate': [0.7893, 127.3753, 9], 'Sorong': [-0.8762, 131.2558, 9],
+  'Manokwari': [-0.8615, 134.062, 9], 'Merauke': [-8.4932, 140.4018, 9],
   'Kuala Lumpur': [3.139, 101.6869, 8], 'Singapura': [1.3521, 103.8198, 8],
 };
 const SHALAT_NAMA = { subuh: 'Subuh', terbit: 'Terbit', dzuhur: 'Dzuhur', ashar: 'Ashar', maghrib: 'Maghrib', isya: 'Isya' };
@@ -711,8 +718,9 @@ function renderLain() {
   $('#set-tilawah').value = db.set.tilawah ?? 5;
   $('#set-tinggi-suami').value = db.set.tinggi_suami || '';
   $('#set-tinggi-istri').value = db.set.tinggi_istri || '';
-  $('#set-kota').innerHTML = '<option value="">— pilih kota —</option>' + Object.keys(KOTA).map((k) => `<option ${db.set.kota === k && db.set.lat == null ? 'selected' : ''}>${k}</option>`).join('')
-    + (db.set.lat != null ? '<option selected value="__gps">📍 Lokasi saya (GPS)</option>' : '');
+  $('#set-kota').innerHTML = '<option value="">— pilih kota —</option>'
+    + `<option value="__gps" ${db.set.lat != null ? 'selected' : ''}>📍 Lokasi saya (GPS)</option>`
+    + Object.keys(KOTA).sort((a, b) => a.localeCompare(b)).map((k) => `<option ${db.set.kota === k && db.set.lat == null ? 'selected' : ''}>${k}</option>`).join('');
   const w = waktuShalat(todayISO());
   $('#jadwal-hari-ini').innerHTML = w ? Object.entries(w).map(([k, v]) => `<div><small>${SHALAT_NAMA[k]}</small><b>${v}</b></div>`).join('') : '';
   $('#set-url').value = db.set.url || '';
@@ -730,7 +738,7 @@ bindSet('#set-tilawah', 'tilawah', (v) => parseInt(v, 10) || 0);
 bindSet('#set-tinggi-suami', 'tinggi_suami', (v) => parseFloat(v) || '');
 bindSet('#set-tinggi-istri', 'tinggi_istri', (v) => parseFloat(v) || '');
 $('#set-kota').addEventListener('change', (e) => {
-  if (e.target.value === '__gps') return;
+  if (e.target.value === '__gps') { if (db.set.lat == null) $('#btn-gps').click(); return; }
   db.set.kota = e.target.value; delete db.set.lat; delete db.set.lng; delete db.set.tz;
   persist(); renderLain();
 });
@@ -741,7 +749,7 @@ $('#btn-gps').onclick = () => {
     db.set.lat = +p.coords.latitude.toFixed(4); db.set.lng = +p.coords.longitude.toFixed(4);
     db.set.tz = -new Date().getTimezoneOffset() / 60;
     persist(); renderLain(); toast('Lokasi tersimpan ✓');
-  }, () => toast('Izin lokasi ditolak — pilih kota dari daftar saja'), { timeout: 15000 });
+  }, () => { toast('Izin lokasi ditolak — aktifkan izin lokasi untuk browser, atau pilih kota terdekat'); renderLain(); }, { timeout: 15000, enableHighAccuracy: false });
 };
 bindSet('#set-url', 'url'); bindSet('#set-token', 'token'); bindSet('#set-auto', 'auto');
 
