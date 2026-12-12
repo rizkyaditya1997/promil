@@ -36,6 +36,8 @@
         <button class="icon-btn" id="next-day" aria-label="Hari berikutnya">›</button>
       </div>
       <button class="today-link" id="go-today" hidden>Kembali ke hari ini</button>
+      <div class="shalat-bar" id="shalat-bar" hidden></div>
+      <div id="pesan-masuk"></div>
 
       <div class="scorecard">
         <div class="score">
@@ -52,6 +54,7 @@
         </div>
       </div>
 
+      <div class="partner-card" id="partner-card"></div>
       <div id="cycle-hint" class="hint" hidden></div>
       <div id="form"></div>
       <p class="saved-note" id="saved-note">Tersimpan otomatis ✓</p>
@@ -81,6 +84,7 @@
         <h3>Rekap detail (jumlah hari)</h3>
         <table class="rekap" id="rekap-table"></table>
       </div>
+      <div class="card" id="berat-card"></div>
     </section>
 
     <!-- ============ SIKLUS ============ -->
@@ -105,6 +109,12 @@
       </div>
 
       <div class="card">
+        <h3>Grafik suhu basal (BBT)</h3>
+        <div id="bbt-chart"></div>
+        <p class="small muted">Suhu biasanya naik ±0,2–0,5°C setelah ovulasi dan bertahan tinggi sampai haid. Kalau tetap tinggi lebih dari 18 hari, bisa jadi tanda kehamilan.</p>
+      </div>
+
+      <div class="card">
         <h3>Jadwal kontrol &amp; hasil tes</h3>
         <form id="medis-form" class="medis-form">
           <input type="date" id="medis-tgl" required>
@@ -124,6 +134,16 @@
         <label class="row">Nama istri <input type="text" id="set-istri" placeholder="Istri"></label>
         <label class="row">Panjang siklus biasanya (hari) <input type="number" id="set-siklus" min="20" max="45" inputmode="numeric"></label>
         <label class="row">Target tilawah (halaman/hari) <input type="number" id="set-tilawah" min="0" max="60" inputmode="numeric"></label>
+        <label class="row">Tinggi suami (cm) <input type="number" id="set-tinggi-suami" min="100" max="230" inputmode="decimal"></label>
+        <label class="row">Tinggi istri (cm) <input type="number" id="set-tinggi-istri" min="100" max="230" inputmode="decimal"></label>
+      </div>
+
+      <div class="card">
+        <h3>Jadwal shalat</h3>
+        <label class="row">Kota <select id="set-kota"></select></label>
+        <button class="btn" id="btn-gps">📍 Pakai lokasi saya (lebih akurat)</button>
+        <div class="jadwal" id="jadwal-hari-ini"></div>
+        <p class="small muted">Dihitung otomatis dengan kriteria Kemenag RI (Subuh 20°, Isya 18°, ihtiyath 2 menit). Bisa selisih 1–2 menit dari jadwal masjid setempat.</p>
       </div>
 
       <div class="card">

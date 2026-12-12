@@ -36,7 +36,10 @@ const OPT = {
   ],
   lh: [['Positif', 'Positif', 'g'], ['Samar', 'Samar', 'y'], ['Negatif', 'Negatif', 'n']],
   lendir: [['Kering', 'Kering', 'n'], ['Lengket', 'Lengket', 'n'], ['Krim', 'Krim', 'y'], ['Licin / bening (putih telur)', 'Licin / bening', 'g']],
+  jamTidur: [['Sebelum 22.00', '< 22.00', 'g'], ['22.00 - 23.00', '22–23', 'g'], ['23.00 - 00.00', '23–24', 'y'], ['00.00 - 01.00', '00–01', 'o'], ['Lewat 01.00', '> 01.00', 'r']],
+  testpack: [['Positif', 'Positif ✨', 'g'], ['Samar', 'Samar', 'y'], ['Negatif', 'Negatif', 'n']],
 };
+const TIDUR_AWAL = ['Sebelum 22.00', '22.00 - 23.00'];
 
 const SECTIONS = [
   { id: 'wajib', title: '🕌 Shalat 5 Waktu', fields: [
@@ -57,7 +60,8 @@ const SECTIONS = [
     { k: 'suplemen', l: 'Suplemen promil', o: 'ytd', help: 'Asam folat, Vit D, Zinc, dll.' },
     { k: 'air', l: 'Air putih', o: 'air' },
     { k: 'olahraga', l: 'Olahraga', o: 'olahraga' },
-    { k: 'tidur', l: 'Kualitas tidur', o: 'tidur' },
+    { k: 'tidur', l: 'Kualitas tidur', o: 'tidur', help: 'Tidur tadi malam (malam sebelum tanggal ini)' },
+    { k: 'jamTidur', l: 'Jam mulai tidur', o: 'jamTidur', isNew: 1, help: 'Tidur sebelum jam 23.00 paling baik untuk hormon kesuburan' },
     { k: 'mood', l: 'Mood / stres', o: 'mood' },
     { k: 'rokok', l: 'Bebas rokok / kafein', o: 'ytd' },
     { k: 'panas', l: 'Hindari panas di area reproduksi', o: 'yt', only: 'suami', isNew: 1, help: 'Laptop di pangkuan, sauna/air panas, celana terlalu ketat' },
@@ -69,8 +73,9 @@ const SECTIONS = [
     { k: 'fase', l: 'Fase siklus', o: 'fase' },
     { k: 'lh', l: 'Tes ovulasi (LH)', o: 'lh', isNew: 1 },
     { k: 'lendir', l: 'Lendir serviks', o: 'lendir', isNew: 1 },
-    { k: 'bbt', l: 'Suhu basal (BBT)', t: 'num', unit: '°C', step: 0.05, max: 40, isNew: 1, help: 'Ukur saat bangun tidur sebelum beraktivitas' },
+    { k: 'bbt', l: 'Suhu basal (BBT)', t: 'num', unit: '°C', step: 0.05, max: 40, isNew: 1, help: 'Ukur saat bangun tidur sebelum beraktivitas — grafiknya ada di menu Siklus' },
     { k: 'jima', l: 'Berhubungan hari ini', t: 'check', isNew: 1 },
+    { k: 'testpack', l: 'Hasil test pack', o: 'testpack', isNew: 1, help: 'Isi hanya di hari melakukan test pack' },
   ] },
   { id: 'catatan', title: '📝 Catatan Harian', fields: [
     { k: 'catatan', l: 'Catatan / evaluasi / rasa syukur hari ini', t: 'text' },
@@ -82,6 +87,68 @@ const SEHAT_KEYS = ['makan', 'suplemen', 'air', 'olahraga', 'tidur', 'mood', 'ro
 const WAJIB = ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya'];
 const HARI = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+
+/* ======================= WAKTU SHALAT (hitungan astronomi, parameter Kemenag RI) ======================= */
+const KOTA = {
+  'Jakarta': [-6.2088, 106.8456, 7], 'Bogor': [-6.5971, 106.806, 7], 'Depok': [-6.4025, 106.7942, 7], 'Tangerang': [-6.1783, 106.6319, 7],
+  'Bekasi': [-6.2383, 106.9756, 7], 'Bandung': [-6.9175, 107.6191, 7], 'Semarang': [-6.9667, 110.4167, 7], 'Yogyakarta': [-7.7956, 110.3695, 7],
+  'Surabaya': [-7.2575, 112.7521, 7], 'Malang': [-7.9666, 112.6326, 7], 'Banda Aceh': [5.5483, 95.3238, 7], 'Medan': [3.5952, 98.6722, 7],
+  'Padang': [-0.9471, 100.4172, 7], 'Pekanbaru': [0.5071, 101.4478, 7], 'Batam': [1.0456, 104.0305, 7], 'Palembang': [-2.9761, 104.7754, 7],
+  'Bandar Lampung': [-5.3971, 105.2668, 7], 'Pontianak': [-0.0263, 109.3425, 7], 'Denpasar': [-8.6705, 115.2126, 8], 'Mataram': [-8.5833, 116.1167, 8],
+  'Kupang': [-10.1772, 123.607, 8], 'Banjarmasin': [-3.3186, 114.5944, 8], 'Balikpapan': [-1.2379, 116.8529, 8], 'Samarinda': [-0.5022, 117.1536, 8],
+  'Makassar': [-5.1477, 119.4327, 8], 'Manado': [1.4748, 124.8421, 8], 'Ambon': [-3.6954, 128.1814, 9], 'Jayapura': [-2.5337, 140.7181, 9],
+  'Kuala Lumpur': [3.139, 101.6869, 8], 'Singapura': [1.3521, 103.8198, 8],
+};
+const SHALAT_NAMA = { subuh: 'Subuh', terbit: 'Terbit', dzuhur: 'Dzuhur', ashar: 'Ashar', maghrib: 'Maghrib', isya: 'Isya' };
+function lokasi() {
+  if (db.set.lat != null && db.set.lng != null) return [db.set.lat, db.set.lng, db.set.tz ?? 7];
+  return KOTA[db.set.kota] || null;
+}
+// hasil: { subuh: 'HH.MM', ... } dalam jam lokal kota
+function waktuShalat(dateISO) {
+  const loc = lokasi(); if (!loc) return null;
+  const [lat, lng, tz] = loc;
+  const D = Math.PI / 180;
+  const sin = (d) => Math.sin(d * D); const cos = (d) => Math.cos(d * D); const tan = (d) => Math.tan(d * D);
+  const fix = (a, b) => { a -= b * Math.floor(a / b); return a < 0 ? a + b : a; };
+  const [y0, m0, d0] = dateISO.split('-').map(Number);
+  let y = y0; let m = m0; if (m <= 2) { y -= 1; m += 12; }
+  const A = Math.floor(y / 100); const B = 2 - A + Math.floor(A / 4);
+  const jd = Math.floor(365.25 * (y + 4716)) + Math.floor(30.6001 * (m + 1)) + d0 + B - 1524.5 - lng / 360 + 0.5;
+  const Dd = jd - 2451545.0;
+  const g = fix(357.529 + 0.98560028 * Dd, 360); const q = fix(280.459 + 0.98564736 * Dd, 360);
+  const L = fix(q + 1.915 * sin(g) + 0.020 * sin(2 * g), 360);
+  const e = 23.439 - 0.00000036 * Dd;
+  const RA = fix(Math.atan2(cos(e) * sin(L), cos(L)) / D / 15, 24);
+  const eqt = q / 15 - RA;
+  const decl = Math.asin(sin(e) * sin(L)) / D;
+  const dhuhr = fix(12 - eqt, 24) + tz - lng / 15;
+  const ha = (alt) => Math.acos((sin(alt) - sin(lat) * sin(decl)) / (cos(lat) * cos(decl))) / D / 15;
+  const asrAlt = Math.atan(1 / (1 + tan(Math.abs(lat - decl)))) / D;
+  const ih = 2 / 60; // ihtiyath 2 menit seperti jadwal Kemenag
+  const t = {
+    subuh: dhuhr - ha(-20) + ih, terbit: dhuhr - ha(-0.833) - ih, dzuhur: dhuhr + ih,
+    ashar: dhuhr + ha(asrAlt) + ih, maghrib: dhuhr + ha(-0.833) + ih, isya: dhuhr + ha(-18) + ih,
+  };
+  const out = {};
+  for (const k in t) { const mins = Math.round(t[k] * 60); out[k] = `${pad(Math.floor(mins / 60) % 24)}.${pad(mins % 60)}`; }
+  return out;
+}
+// shalat berikutnya untuk hari ini, memakai jam lokal kota
+function shalatBerikutnya() {
+  const loc = lokasi(); if (!loc) return null;
+  const now = new Date(); const utcMin = now.getUTCHours() * 60 + now.getUTCMinutes();
+  let local = utcMin + loc[2] * 60; let dayShift = 0;
+  if (local >= 1440) { local -= 1440; dayShift = 1; } else if (local < 0) { local += 1440; dayShift = -1; }
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + dayShift));
+  const todayLoc = d.toISOString().slice(0, 10);
+  const w = waktuShalat(todayLoc);
+  for (const k of ['subuh', 'dzuhur', 'ashar', 'maghrib', 'isya']) {
+    const [h, mm] = w[k].split('.').map(Number); const diff = h * 60 + mm - local;
+    if (diff >= 0) return { k, jam: w[k], sisa: diff };
+  }
+  return { k: 'subuh', jam: waktuShalat(addDays(todayLoc, 1)).subuh, besok: true };
+}
 
 /* ======================= PENYIMPANAN ======================= */
 const LS_KEY = 'promil.v1';
@@ -170,13 +237,23 @@ function renderIsi() {
   // petunjuk siklus
   const hint = $('#cycle-hint');
   const cyc = cycleInfo(state.date);
-  if (cyc) {
+  if (cyc && cyc.preg) {
+    hint.innerHTML = `🤰 Alhamdulillah — usia kehamilan <b>${cyc.preg.minggu} minggu ${cyc.preg.hari} hari</b> · HPL ${fmtShort(cyc.preg.hpl)} ${cyc.preg.hpl.slice(0, 4)}`;
+    hint.hidden = false;
+  } else if (cyc) {
     let t = `🌸 Hari ke-<b>${cyc.day}</b> siklus.`;
     if (cyc.inFertile) t += ' <b>Perkiraan masa subur</b> — waktu yang baik untuk berikhtiar. 💞';
+    else if (cyc.tww) t += ` <b>Two Week Wait</b> · ${cyc.dpo} hari setelah ovulasi. ${state.date >= cyc.testDate ? 'Sudah bisa test pack 🤲' : `Test pack paling akurat ${fmtShort(cyc.testDate)}.`}`;
     else if (cyc.toFertile > 0 && cyc.toFertile <= 7) t += ` Perkiraan masa subur ${cyc.toFertile} hari lagi.`;
     hint.innerHTML = t; hint.hidden = false;
   } else hint.hidden = true;
 
+  renderShalatBar();
+  renderPartner();
+  renderPesan();
+
+  const times = waktuShalat(state.date);
+  if (times) times.dhuha = `mulai ${addMin(times.terbit, 15)}`;
   const html = [];
   for (const sec of SECTIONS) {
     if (sec.only && sec.only !== state.who) continue;
@@ -185,10 +262,75 @@ function renderIsi() {
     const isOpen = openSections[sec.id] !== undefined ? openSections[sec.id] : sec.id === 'wajib';
     html.push(`<details class="sec" data-sec="${sec.id}" ${isOpen ? 'open' : ''}>
       <summary>${sec.title}<span class="prog ${filled === fields.length ? 'full' : ''}">${filled}/${fields.length}</span></summary>
-      <div class="sec-body">${secTools(sec, r)}${fields.map((f) => fieldHTML(f, r)).join('')}</div></details>`);
+      <div class="sec-body">${secTools(sec, r)}${fields.map((f) => fieldHTML(f, r, times)).join('')}</div></details>`);
   }
   $('#form').innerHTML = html.join('');
 }
+const addMin = (hhmm, n) => { const [h, m] = hhmm.split('.').map(Number); const t = h * 60 + m + n; return `${pad(Math.floor(t / 60) % 24)}.${pad(t % 60)}`; };
+
+function renderShalatBar() {
+  const el = $('#shalat-bar');
+  if (!lokasi()) {
+    el.innerHTML = '🕌 <button class="linkish" data-goto-view="lain">Atur kota</button> untuk menampilkan jadwal shalat';
+    el.hidden = false; return;
+  }
+  const nx = shalatBerikutnya();
+  const lokNama = db.set.lat != null ? 'lokasi saya' : db.set.kota;
+  if (state.date !== todayISO() || !nx) { el.innerHTML = `🕌 Jadwal shalat · ${esc(lokNama)}`; el.hidden = false; return; }
+  const sisa = nx.besok ? 'besok' : nx.sisa < 60 ? `${nx.sisa} menit lagi` : `${Math.floor(nx.sisa / 60)} j ${nx.sisa % 60} m lagi`;
+  el.innerHTML = `🕌 Berikutnya <b>${SHALAT_NAMA[nx.k]} ${nx.jam}</b> · ${sisa} <span class="muted">(${esc(lokNama)})</span>`;
+  el.hidden = false;
+}
+
+/* ---------- Pasangan: ringkasan isian & pesan semangat ---------- */
+const lawan = (w) => (w === 'suami' ? 'istri' : 'suami');
+function renderPartner() {
+  const p = lawan(state.who);
+  const r = getRec(p, state.date);
+  const n = Object.keys(r).filter((k) => k !== '_u').length;
+  const dots = WAJIB.map((k) => {
+    const v = r[k]; const c = v === 'Tepat Waktu / Berjamaah' ? 'g' : v === 'Munfarid / Akhir Waktu' ? 'y' : v === 'Qadha' ? 'o' : v === 'Terlewat' ? 'r' : v === 'Udzur (Haid)' ? 'n' : '';
+    return `<i class="dot ${c}" title="${cap(k)}: ${esc(v || 'belum')}"></i>`;
+  }).join('');
+  const icon = p === 'suami' ? '👨' : '👩';
+  const status = n
+    ? `sudah isi <b>${n}</b> · ibadah <b>${pct(skorIbadah(r))}</b> · sehat <b>${pct(skorSehat(r))}</b>`
+    : (state.date === todayISO() ? 'belum mengisi hari ini' : 'tidak ada isian');
+  $('#partner-card').innerHTML = `<div class="pc-top"><span>${icon} <b>${esc(nama(p))}</b> ${status}</span>
+    <button class="mini-btn solid" id="btn-semangat">💌 Semangati</button></div>
+    <div class="pc-dots"><span class="small muted">Shalat:</span>${dots}</div>
+    <div class="semangat" id="semangat-box" hidden>
+      <div class="chips">${PESAN_CEPAT[p].map((t) => `<button class="chip n" data-msg="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      <div class="msg-row"><input type="text" id="msg-text" maxlength="200" placeholder="Tulis pesan sendiri…"><button class="btn primary" id="msg-send">Kirim</button></div>
+      ${db.set.url ? '' : '<p class="small muted">Pesan baru sampai ke HP pasangan jika sinkron Google Sheets sudah diatur.</p>'}
+    </div>`;
+}
+const PESAN_CEPAT = {
+  istri: ['Semangat tahajud malam ini ya sayang 🤲', 'Jangan lupa minum suplemen 💊', 'Sudah dhuha belum? ☀️', 'Minum air putihnya ya 💧', 'Aku doakan kamu selalu 🤍'],
+  suami: ['Semangat tahajud malam ini ya sayang 🤲', 'Jangan lupa suplemennya ya 💊', 'Yuk shalat berjamaah 🕌', 'Tidur jangan kemalaman ya 😴', 'Aku doakan kamu selalu 🤍'],
+};
+function kirimPesan(text) {
+  text = (text || '').trim(); if (!text) return;
+  db.rec['pesan|' + Date.now().toString(36)] = { dari: state.who, ke: lawan(state.who), teks: text, tgl: todayISO(), _u: Date.now() };
+  persist(); scheduleSync(); if (db.set.url) sync(false);
+  toast(`Pesan terkirim ke ${nama(lawan(state.who))} 💌`);
+  $('#semangat-box').hidden = true;
+}
+function renderPesan() {
+  const read = db.set.dibaca || [];
+  const msgs = Object.entries(db.rec).filter(([k, v]) => k.startsWith('pesan|') && v.ke === state.who && !v._del && !read.includes(k))
+    .sort((a, b) => a[1]._u - b[1]._u).slice(-3);
+  $('#pesan-masuk').innerHTML = msgs.map(([k, v]) => `<div class="pesan"><div>💌 <b>Dari ${esc(nama(v.dari))}</b> <span class="muted small">${fmtShort(v.tgl)}</span><br>${esc(v.teks)}</div>
+    <button class="mini-btn solid" data-baca="${k}">Aamiin 🤍</button></div>`).join('');
+}
+document.addEventListener('click', (e) => {
+  if (e.target.id === 'btn-semangat') { const b = $('#semangat-box'); b.hidden = !b.hidden; return; }
+  const m = e.target.closest('[data-msg]'); if (m) return kirimPesan(m.dataset.msg);
+  if (e.target.id === 'msg-send') return kirimPesan($('#msg-text').value);
+  const rd = e.target.closest('[data-baca]');
+  if (rd) { db.set.dibaca = [...(db.set.dibaca || []), rd.dataset.baca].slice(-300); persist(); renderPesan(); return; }
+  const gv = e.target.closest('[data-goto-view]'); if (gv) go(gv.dataset.gotoView);
+});
 function secTools(sec, r) {
   if (sec.id === 'wajib') {
     const b = ['<button class="mini-btn" data-fill="wajib-tepat">Semua tepat waktu</button>'];
@@ -202,9 +344,10 @@ function secTools(sec, r) {
   }
   return '';
 }
-function fieldHTML(f, r) {
+function fieldHTML(f, r, times) {
   const v = r[f.k];
-  const label = `<div class="field-label">${esc(f.l)}${f.isNew ? ' <span class="tag-new">baru</span>' : ''}</div>${f.help ? `<div class="field-help">${esc(f.help)}</div>` : ''}`;
+  const ptime = times && times[f.k] ? `<span class="ptime">🕐 ${times[f.k]}</span>` : '';
+  const label = `<div class="field-label">${esc(f.l)}${ptime}${f.isNew ? ' <span class="tag-new">baru</span>' : ''}</div>${f.help ? `<div class="field-help">${esc(f.help)}</div>` : ''}`;
   if (f.t === 'num') {
     return `<div class="field">${label}<div class="num-wrap">
       <button class="stepper" data-step="-" data-k="${f.k}" aria-label="kurangi">−</button>
@@ -349,6 +492,8 @@ function renderRekap() {
     ['Air ≥ 2 liter', (r) => r.air === '2 - 2.5 Liter (Ideal)' || r.air === '> 2.5 Liter'],
     ['Olahraga', (r) => r.olahraga && r.olahraga !== 'Tidak Olahraga', 'min. 3–4x seminggu'],
     ['Tidur 7–8 jam', (r) => r.tidur === 'Sangat Nyenyak (7-8 jam)', 'regulasi hormon'],
+    ['Tidur sebelum 23.00', (r) => TIDUR_AWAL.includes(r.jamTidur), 'baik untuk hormon kesuburan'],
+    ['Tidur lewat 00.00', (r) => r.jamTidur === '00.00 - 01.00' || r.jamTidur === 'Lewat 01.00', 'semakin kecil semakin baik'],
     ['Bebas rokok/kafein', (r) => r.rokok === 'Ya'],
     ['Stres (agak/tinggi)', (r) => r.mood === 'Agak Stres' || r.mood === 'Stres Tinggi', 'semakin kecil semakin baik'],
   ];
@@ -361,6 +506,31 @@ function renderRekap() {
     t += `<tr><td>${label}${tgt ? `<span class="tgt">${tgt}</span>` : ''}</td><td class="n s">${a}</td><td class="n i">${b}</td></tr>`;
   }
   $('#rekap-table').innerHTML = t;
+  renderBerat();
+}
+function bmiInfo(kg, cm) {
+  if (!kg || !cm) return '';
+  const b = kg / ((cm / 100) ** 2);
+  // kategori Asia-Pasifik (WHO), umum dipakai di Indonesia
+  const [kat, c] = b < 18.5 ? ['kurang', 'y'] : b < 23 ? ['normal', 'g'] : b < 25 ? ['berlebih', 'y'] : ['obesitas', 'r'];
+  return ` · BMI <b>${b.toFixed(1)}</b> <span class="pill ${c}">${kat}</span>`;
+}
+function renderBerat() {
+  const end = todayISO(); const days = []; for (let d = addDays(end, -119); d <= end; d = addDays(d, 1)) days.push(d);
+  const series = ['suami', 'istri'].map((w) => ({ w, cls: w === 'suami' ? 's' : 'i', pts: days.map((d) => ({ d, y: parseFloat(getRec(w, d).bb) })).filter((p) => !isNaN(p.y)) }));
+  const has = series.some((s) => s.pts.length);
+  const info = series.map((s) => {
+    const last = s.pts[s.pts.length - 1];
+    if (!last) return `<div>${esc(nama(s.w))}: <span class="muted">belum ada data</span></div>`;
+    const first = s.pts[0]; const delta = last.y - first.y;
+    const tinggi = parseFloat(db.set['tinggi_' + s.w]);
+    return `<div><span class="lg lg-${s.cls}"></span> ${esc(nama(s.w))}: <b>${last.y} kg</b>${s.pts.length > 1 ? ` <span class="muted">(${delta > 0 ? '+' : ''}${delta.toFixed(1)} kg)</span>` : ''}${bmiInfo(last.y, tinggi)}</div>`;
+  }).join('');
+  const hint = !db.set.tinggi_suami || !db.set.tinggi_istri ? '<p class="small muted">Isi tinggi badan di menu Lainnya agar BMI tampil.</p>' : '';
+  $('#berat-card').innerHTML = `<h3>Berat badan &amp; BMI <span class="small muted">(120 hari)</span></h3>
+    <div class="berat-info">${info}</div>
+    ${has && series.some((s) => s.pts.length >= 2) ? lineChart(days, series.filter((s) => s.pts.length), { dec: 1, unit: ' kg' }) : '<p class="small muted">Isi <b>Berat badan</b> di bagian Gaya Hidup Sehat (cukup seminggu sekali) untuk melihat grafiknya.</p>'}
+    ${hint}<p class="small muted">BMI ideal untuk promil: 18,5–22,9. Berat badan yang terlalu rendah maupun berlebih bisa memengaruhi kesuburan.</p>`;
 }
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 
@@ -381,22 +551,57 @@ function cycleInfo(date) {
   const last = starts[starts.length - 1];
   const len = cycleLength(haidStarts());
   const day = diffDays(last, date) + 1;
+  // test pack positif setelah haid terakhir -> mode kehamilan (HPHT = hari pertama haid terakhir)
+  const pos = istriDates(last, date).find((d) => getRec('istri', d).testpack === 'Positif');
+  if (pos) {
+    const hari = diffDays(last, date);
+    return { last, len, day, preg: { pos, minggu: Math.floor(hari / 7), hari: hari % 7, hpl: addDays(last, 280) } };
+  }
   if (day > len + 20) return null;
   const nextHaid = addDays(last, len);
-  const ovul = addDays(nextHaid, -14);
+  // ovulasi: sehari setelah LH positif pertama di siklus ini; kalau tidak ada, perkiraan kalender
+  const lhPos = istriDates(last, date).find((d) => getRec('istri', d).lh === 'Positif');
+  const ovul = lhPos ? addDays(lhPos, 1) : addDays(nextHaid, -14);
   const fStart = addDays(ovul, -5); const fEnd = addDays(ovul, 1);
-  return { last, len, day, nextHaid, ovul, fStart, fEnd, inFertile: date >= fStart && date <= fEnd, toFertile: diffDays(date, fStart) };
+  const dpo = diffDays(ovul, date);
+  const testDate = addDays(ovul, 14);
+  return {
+    last, len, day, nextHaid, ovul, lhPos, fStart, fEnd, dpo, testDate, testEarly: addDays(ovul, 10),
+    inFertile: date >= fStart && date <= fEnd, toFertile: diffDays(date, fStart), tww: dpo >= 1 && dpo <= 18,
+  };
+}
+// tanggal-tanggal istri yang punya isian, dari a s/d b
+function istriDates(a, b) {
+  return Object.keys(db.rec).filter((k) => k.startsWith('istri|')).map((k) => k.slice(6)).filter((d) => d >= a && d <= b).sort();
 }
 function renderSiklus() {
   const today = todayISO();
   const c = cycleInfo(today);
   const starts = haidStarts();
-  $('#cycle-now').innerHTML = c
+  $('#cycle-now').innerHTML = c && c.preg
+    ? `<div class="small muted">Alhamdulillah 🤲</div><div class="day">🤰 ${c.preg.minggu} minggu ${c.preg.hari} hari</div>
+       <div class="small">usia kehamilan dihitung dari hari pertama haid terakhir (${fmtShort(c.last)})</div>
+       <div class="row2">
+         <div>Perkiraan lahir (HPL)<b>${fmtLong(c.preg.hpl)}</b></div>
+         <div>Test pack positif<b>${fmtShort(c.preg.pos)}</b></div>
+       </div>
+       <p class="small">Segera periksa ke dokter kandungan / bidan untuk memastikan kehamilan dan mulai kontrol rutin. Semoga sehat ibu dan janinnya.</p>
+       <p class="small muted">Kalau ternyata belum hamil, hapus isian "test pack positif" itu atau tandai hari pertama haid berikutnya.</p>`
+    : c && c.tww && today > c.fEnd
+    ? `<div class="small muted">Two Week Wait (masa menunggu)</div><div class="day">${c.dpo} DPO</div>
+       <div class="small">hari ke-${c.dpo} setelah ${c.lhPos ? 'ovulasi (dari tes LH positif)' : 'perkiraan ovulasi'} · hari ke-${c.day} siklus</div>
+       <div class="row2">
+         <div>Test pack paling cepat<b>${fmtShort(c.testEarly)}</b><span class="muted">hasil bisa masih samar</span></div>
+         <div>Test pack paling akurat<b>${fmtShort(c.testDate)}</b><span class="muted">pakai urin pagi</span></div>
+         <div>Perkiraan haid<b>${fmtShort(c.nextHaid)}</b></div>
+         <div>${c.day > c.len ? '<b>Terlambat ' + (c.day - c.len) + ' hari</b>Saatnya test pack 🤲' : 'Tetap tenang, perbanyak doa 🤍'}</div>
+       </div>`
+    : c
     ? `<div class="small muted">Hari ini</div><div class="day">Hari ke-${c.day}</div>
        <div class="small">siklus · rata-rata ${c.len} hari${starts.length < 3 ? ' (perkiraan akan makin akurat setelah 2–3 siklus tercatat)' : ''}</div>
        <div class="row2">
          <div>Perkiraan masa subur<b>${fmtShort(c.fStart)} – ${fmtShort(c.fEnd)}</b></div>
-         <div>Perkiraan ovulasi<b>${fmtShort(c.ovul)}</b></div>
+         <div>${c.lhPos ? 'Ovulasi (dari tes LH+)' : 'Perkiraan ovulasi'}<b>${fmtShort(c.ovul)}</b></div>
          <div>Perkiraan haid berikutnya<b>${fmtShort(c.nextHaid)}</b></div>
          <div>${c.day > c.len ? '<b>Terlambat ' + (c.day - c.len) + ' hari</b>Pertimbangkan test pack 🤲' : 'Haid terakhir<b>' + fmtShort(c.last) + '</b>'}</div>
        </div>`
@@ -414,13 +619,14 @@ function renderSiklus() {
     const ci = cycleInfo(d);
     const cls = [];
     if (r.fase === 'Haid / Menstruasi' || r.haidMulai || r.subuh === 'Udzur (Haid)') cls.push('haid');
-    else if (ci && d === ci.ovul) cls.push('ovul');
-    else if (ci && ci.inFertile) cls.push('subur');
+    else if (ci && !ci.preg && d === ci.ovul) cls.push('ovul');
+    else if (ci && !ci.preg && ci.inFertile) cls.push('subur');
     if (d === today) cls.push('today');
-    const mk = (r.jima ? '💞' : '') + (r.lh === 'Positif' ? '🔆' : '');
+    const mk = (r.jima ? '💞' : '') + (r.lh === 'Positif' ? '🔆' : '') + (r.testpack === 'Positif' ? '✨' : '');
     html += `<button class="${cls.join(' ')}" data-goto="${d}">${i}<span class="mk">${mk}</span></button>`;
   }
   $('#cal').innerHTML = html;
+  renderBBT(c);
 
   const items = Object.entries(db.rec).filter(([k, v]) => k.startsWith('medis|') && !v._del).map(([k, v]) => ({ id: k, ...v }))
     .sort((a, b) => (b.tgl || '').localeCompare(a.tgl || ''));
@@ -428,6 +634,56 @@ function renderSiklus() {
     ? items.map((x) => `<li><div class="when">${x.tgl ? fmtShort(x.tgl) + '<br>' + x.tgl.slice(0, 4) : ''}${x.tgl > today ? '<br><b>akan datang</b>' : ''}</div><div class="what"><b>${esc(x.judul)}</b>${x.catatan ? '\n' + esc(x.catatan) : ''}</div><button class="del" data-del="${x.id}" aria-label="hapus">×</button></li>`).join('')
     : '<li class="small muted">Belum ada catatan. Simpan jadwal kontrol, hasil USG, analisa sperma, HSG, lab hormon, dsb.</li>';
 }
+/* ---------- Grafik garis sederhana (SVG) ---------- */
+// series: [{ cls, pts: [{ d: 'YYYY-MM-DD', y }] }]; days: daftar tanggal sumbu-x; marks: [{ d, cls, label }]
+function lineChart(days, series, { marks = [], dec = 1, unit = '' } = {}) {
+  const W = 340; const H = 170; const L = 36; const R = 8; const T = 12; const B = 24;
+  const all = series.flatMap((s) => s.pts.map((p) => p.y));
+  if (!all.length) return '';
+  let lo = Math.min(...all); let hi = Math.max(...all);
+  const padY = Math.max((hi - lo) * 0.15, dec === 2 ? 0.1 : 0.5); lo -= padY; hi += padY;
+  const x = (d) => L + (days.indexOf(d) / Math.max(days.length - 1, 1)) * (W - L - R);
+  const y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  let g = '';
+  for (let i = 0; i <= 3; i++) {
+    const v = lo + ((hi - lo) * i) / 3;
+    g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${L - 4}" y="${y(v) + 3}" class="ax" text-anchor="end">${v.toFixed(dec)}</text>`;
+  }
+  const step = Math.ceil(days.length / 6);
+  days.forEach((d, i) => { if (i % step === 0) g += `<text x="${x(d)}" y="${H - 6}" class="ax" text-anchor="middle">${fmtShort(d).replace(' ', ' ')}</text>`; });
+  marks.forEach((m, i) => {
+    if (!days.includes(m.d)) return;
+    const xm = x(m.d); const right = xm > W - 70; // label di kiri garis kalau dekat tepi kanan
+    g += `<line x1="${xm}" x2="${xm}" y1="${T}" y2="${H - B}" class="mk ${m.cls}"/><text x="${right ? xm - 3 : xm + 3}" y="${T + 9 + (i % 2) * 11}" text-anchor="${right ? 'end' : 'start'}" class="ax ${m.cls}">${m.label}</text>`;
+  });
+  for (const s of series) {
+    const pts = s.pts.filter((p) => days.includes(p.d));
+    if (!pts.length) continue;
+    g += `<polyline class="ln ${s.cls}" points="${pts.map((p) => `${x(p.d)},${y(p.y)}`).join(' ')}"/>`;
+    g += pts.map((p) => `<circle class="pt ${s.cls}" cx="${x(p.d)}" cy="${y(p.y)}" r="3"><title>${fmtShort(p.d)}: ${p.y}${unit}</title></circle>`).join('');
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" class="lchart" role="img">${g}</svg>`;
+}
+function renderBBT(c) {
+  const end = todayISO();
+  const start = c && !c.preg ? c.last : addDays(end, -34);
+  const days = []; for (let d = start; d <= end; d = addDays(d, 1)) days.push(d);
+  const pts = days.map((d) => ({ d, y: parseFloat(getRec('istri', d).bbt) })).filter((p) => !isNaN(p.y));
+  const marks = [];
+  if (c && !c.preg) marks.push({ d: c.ovul, cls: 'ov', label: c.lhPos ? 'ovulasi' : 'perk. ovulasi' });
+  days.forEach((d) => { if (getRec('istri', d).lh === 'Positif') marks.push({ d, cls: 'lh', label: 'LH+' }); });
+  let note = '';
+  if (pts.length >= 6) {
+    // pola bifasik: rata-rata 3 hari terakhir naik >= 0.2°C dibanding 6 hari sebelumnya
+    const v = pts.map((p) => p.y); const n = v.length;
+    const a = v.slice(-3).reduce((s, x) => s + x, 0) / 3; const b = v.slice(-9, -3).reduce((s, x) => s + x, 0) / v.slice(-9, -3).length;
+    if (a - b >= 0.2) note = `<p class="small">📈 Suhu naik ±${(a - b).toFixed(2)}°C dibanding hari-hari sebelumnya — tanda ovulasi kemungkinan sudah terjadi.</p>`;
+  }
+  $('#bbt-chart').innerHTML = pts.length >= 2
+    ? lineChart(days, [{ cls: 'i', pts }], { marks, dec: 2, unit: '°C' }) + note
+    : '<p class="small muted">Belum cukup data. Isi <b>Suhu basal (BBT)</b> setiap pagi di bagian Siklus &amp; Masa Subur — minimal 2 hari agar grafik muncul.</p>';
+}
+
 $('#cal').addEventListener('click', (e) => {
   const b = e.target.closest('[data-goto]'); if (!b) return;
   state.date = b.dataset.goto; state.who = 'istri'; go('isi');
@@ -453,10 +709,16 @@ function renderLain() {
   $('#set-istri').value = db.set.istri || '';
   $('#set-siklus').value = db.set.siklus || 28;
   $('#set-tilawah').value = db.set.tilawah ?? 5;
+  $('#set-tinggi-suami').value = db.set.tinggi_suami || '';
+  $('#set-tinggi-istri').value = db.set.tinggi_istri || '';
+  $('#set-kota').innerHTML = '<option value="">— pilih kota —</option>' + Object.keys(KOTA).map((k) => `<option ${db.set.kota === k && db.set.lat == null ? 'selected' : ''}>${k}</option>`).join('')
+    + (db.set.lat != null ? '<option selected value="__gps">📍 Lokasi saya (GPS)</option>' : '');
+  const w = waktuShalat(todayISO());
+  $('#jadwal-hari-ini').innerHTML = w ? Object.entries(w).map(([k, v]) => `<div><small>${SHALAT_NAMA[k]}</small><b>${v}</b></div>`).join('') : '';
   $('#set-url').value = db.set.url || '';
   $('#set-token').value = db.set.token || '';
   $('#set-auto').checked = !!db.set.auto;
-  const n = Object.keys(db.rec).filter((k) => !k.startsWith('medis|')).length;
+  const n = Object.keys(db.rec).filter((k) => /^(suami|istri)\|/.test(k)).length;
   $('#data-info').textContent = `${n} hari-isian tersimpan di HP ini.` + (db.set.lastSync ? ` Sinkron terakhir: ${new Date(db.set.lastSync).toLocaleString('id-ID')}.` : '');
 }
 const bindSet = (sel, key, fn = (v) => v) => $(sel).addEventListener('change', (e) => {
@@ -465,6 +727,22 @@ const bindSet = (sel, key, fn = (v) => v) => $(sel).addEventListener('change', (
 bindSet('#set-suami', 'suami'); bindSet('#set-istri', 'istri');
 bindSet('#set-siklus', 'siklus', (v) => parseInt(v, 10) || 28);
 bindSet('#set-tilawah', 'tilawah', (v) => parseInt(v, 10) || 0);
+bindSet('#set-tinggi-suami', 'tinggi_suami', (v) => parseFloat(v) || '');
+bindSet('#set-tinggi-istri', 'tinggi_istri', (v) => parseFloat(v) || '');
+$('#set-kota').addEventListener('change', (e) => {
+  if (e.target.value === '__gps') return;
+  db.set.kota = e.target.value; delete db.set.lat; delete db.set.lng; delete db.set.tz;
+  persist(); renderLain();
+});
+$('#btn-gps').onclick = () => {
+  if (!navigator.geolocation) return toast('HP ini tidak mendukung lokasi');
+  toast('Mencari lokasi…');
+  navigator.geolocation.getCurrentPosition((p) => {
+    db.set.lat = +p.coords.latitude.toFixed(4); db.set.lng = +p.coords.longitude.toFixed(4);
+    db.set.tz = -new Date().getTimezoneOffset() / 60;
+    persist(); renderLain(); toast('Lokasi tersimpan ✓');
+  }, () => toast('Izin lokasi ditolak — pilih kota dari daftar saja'), { timeout: 15000 });
+};
 bindSet('#set-url', 'url'); bindSet('#set-token', 'token'); bindSet('#set-auto', 'auto');
 
 function download(name, text, type) {
@@ -495,8 +773,8 @@ $('#btn-wipe').onclick = () => {
 const CSV_COLS = [['subuh', 'Subuh'], ['dzuhur', 'Dzuhur'], ['ashar', 'Ashar'], ['maghrib', 'Maghrib'], ['isya', 'Isya'], ['tahajud', 'Tahajud'], ['dhuha', 'Dhuha'], ['dzikir', 'Dzikir / Tilawah'],
   ['tilawah', 'Tilawah (hal)'], ['doa', 'Doa Keturunan'], ['istighfar', 'Istighfar'], ['sedekah', 'Sedekah'], ['puasa', 'Puasa Sunnah'],
   ['makan', 'Pola Makan Sehat'], ['suplemen', 'Suplemen Promil'], ['air', 'Air Putih'], ['olahraga', 'Olahraga'], ['tidur', 'Kualitas Tidur'], ['mood', 'Kondisi Mood/Stres'], ['rokok', 'Bebas Rokok/Kafein'],
-  ['panas', 'Hindari Panas'], ['gadget', 'Tidur Tanpa HP'], ['bb', 'Berat Badan (kg)'],
-  ['haidMulai', 'Hari Pertama Haid'], ['fase', 'Fase Siklus / Ovulasi'], ['lh', 'Tes LH'], ['lendir', 'Lendir Serviks'], ['bbt', 'Suhu Basal'], ['jima', 'Berhubungan'], ['catatan', 'Catatan Harian']];
+  ['jamTidur', 'Jam Mulai Tidur'], ['panas', 'Hindari Panas'], ['gadget', 'Tidur Tanpa HP'], ['bb', 'Berat Badan (kg)'],
+  ['haidMulai', 'Hari Pertama Haid'], ['fase', 'Fase Siklus / Ovulasi'], ['lh', 'Tes LH'], ['lendir', 'Lendir Serviks'], ['bbt', 'Suhu Basal'], ['jima', 'Berhubungan'], ['testpack', 'Test Pack'], ['catatan', 'Catatan Harian']];
 $('#btn-csv').onclick = () => {
   const q = (v) => { const s = v === true ? 'Ya' : String(v ?? '').replace('.', ','); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   const lines = [['Orang', 'Tanggal', 'Hari', ...CSV_COLS.map((c) => c[1]), 'Skor Ibadah (%)', 'Skor Sehat (%)'].join(';')];
@@ -645,3 +923,6 @@ $('#medis-tgl').value = todayISO();
 go('isi');
 if (db.set.url && db.set.auto) sync(false); else dot(db.set.url ? '' : '');
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+// perbarui hitung mundur shalat tiap menit
+setInterval(() => { if (state.view === 'isi' && state.date === todayISO() && !document.hidden) renderShalatBar(); }, 60000);
+document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'msg-text') kirimPesan(e.target.value); });

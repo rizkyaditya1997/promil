@@ -21,9 +21,9 @@ const KOLOM = [
   ['tahajud', 'Tahajud'], ['dhuha', 'Dhuha'], ['dzikir', 'Dzikir'], ['tilawah', 'Tilawah (hal)'], ['doa', 'Doa Keturunan'],
   ['istighfar', 'Istighfar'], ['sedekah', 'Sedekah'], ['puasa', 'Puasa Sunnah'],
   ['makan', 'Pola Makan Sehat'], ['suplemen', 'Suplemen'], ['air', 'Air Putih'], ['olahraga', 'Olahraga'],
-  ['tidur', 'Kualitas Tidur'], ['mood', 'Mood/Stres'], ['rokok', 'Bebas Rokok/Kafein'], ['panas', 'Hindari Panas'],
+  ['tidur', 'Kualitas Tidur'], ['jamTidur', 'Jam Mulai Tidur'], ['mood', 'Mood/Stres'], ['rokok', 'Bebas Rokok/Kafein'], ['panas', 'Hindari Panas'],
   ['gadget', 'Tidur Tanpa HP'], ['bb', 'Berat Badan'], ['haidMulai', 'Hari Pertama Haid'], ['fase', 'Fase Siklus'],
-  ['lh', 'Tes LH'], ['lendir', 'Lendir Serviks'], ['bbt', 'Suhu Basal'], ['jima', 'Berhubungan'], ['catatan', 'Catatan'],
+  ['lh', 'Tes LH'], ['lendir', 'Lendir Serviks'], ['bbt', 'Suhu Basal'], ['jima', 'Berhubungan'], ['testpack', 'Test Pack'], ['catatan', 'Catatan'],
 ];
 
 function doGet() {
